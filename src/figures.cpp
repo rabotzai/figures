@@ -1,4 +1,5 @@
 #include "figures.hpp"
+#include "figure_registry.hpp"
 
 #include <stdexcept>
 #include <algorithm>
@@ -23,7 +24,8 @@ Triangle::Triangle(double a, double b, double c) : a_(a), b_(b), c_(c)
     if (willBeOverflow)
         throw std::overflow_error("Triangle perimeter exceeds maximum double value.");
 }
-std::unique_ptr<Figure> Triangle::clone() const {
+std::unique_ptr<Figure> Triangle::clone() const
+{
     return std::make_unique<Triangle>(*this);
 }
 double Triangle::perimeter() const
@@ -48,7 +50,8 @@ Circle::Circle(double r) : r_(r)
     if (willBeOverflow)
         throw std::overflow_error("Circle perimeter exceeds maximum double value.");
 }
-std::unique_ptr<Figure> Circle::clone() const {
+std::unique_ptr<Figure> Circle::clone() const
+{
     return std::make_unique<Circle>(*this);
 }
 double Circle::perimeter() const
@@ -73,7 +76,8 @@ Rectangle::Rectangle(double a, double b) : a_(a), b_(b)
     if (willBeOverflow)
         throw std::overflow_error("Rectangle perimeter exceeds maximum double value.");
 }
-std::unique_ptr<Figure> Rectangle::clone() const {
+std::unique_ptr<Figure> Rectangle::clone() const
+{
     return std::make_unique<Rectangle>(*this);
 }
 double Rectangle::perimeter() const
@@ -86,4 +90,78 @@ std::string Rectangle::toString() const
     oss << "rectangle " << a_ << " " << b_;
 
     return oss.str();
+}
+
+namespace
+{
+    const bool registered = []
+    {
+        auto &registry = FigureRegistry::instance();
+
+        registry.add("circle", {1,
+
+                                [](const std::vector<double> &p)
+                                {
+                                    return std::make_unique<Circle>(p.at(0));
+                                },
+
+                                [](std::mt19937 &rng)
+                                {
+                                    std::uniform_real_distribution<double>
+                                        d(1.0, 100.0);
+
+                                    return std::make_unique<Circle>(d(rng));
+                                }});
+
+        registry.add("rectangle", {2,
+
+                                   [](const std::vector<double> &p)
+                                   {
+                                       return std::make_unique<Rectangle>(
+                                           p.at(0),
+                                           p.at(1));
+                                   },
+
+                                   [](std::mt19937 &rng)
+                                   {
+                                       std::uniform_real_distribution<double>
+                                           d(1.0, 100.0);
+
+                                       double a = d(rng);
+                                       double b = d(rng);
+
+                                       return std::make_unique<Rectangle>(a, b);
+                                   }});
+
+        registry.add("triangle", {3,
+
+                                  [](const std::vector<double> &p)
+                                  {
+                                      return std::make_unique<Triangle>(
+                                          p.at(0),
+                                          p.at(1),
+                                          p.at(2));
+                                  },
+
+                                  [](std::mt19937 &rng)
+                                  {
+                                      std::uniform_real_distribution<double>
+                                          d(1.0, 100.0);
+
+                                      double a = d(rng);
+                                      double b = d(rng);
+                                      double c;
+
+                                      do
+                                      {
+                                          c = d(rng);
+                                      } while (
+                                          c <= std::abs(a - b) ||
+                                          c >= a + b);
+
+                                      return std::make_unique<Triangle>(a, b, c);
+                                  }});
+
+        return true;
+    }();
 }
